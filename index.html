@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Calendario de Adviento</title>
+  <link rel="icon" type="image/svg+xml" href="https://raw.githubusercontent.com/L3DXZM4/CalendarioAdviento/cdc9494ad9f0d01bd846d59a92e5f1899dc0f976/imagenes/flower-svgrepo-com.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #11081f;
+      --bg-mid: #22113a;
+      --lilac: #c79bff;
+      --lilac-soft: #eadcff;
+      --lilac-glow: rgba(199, 155, 255, 0.35);
+      --gold: #ffd479;
+      --gold-warm: #f59e42;
+      --card-border: rgba(214, 180, 255, 0.28);
+      --text-main: #f9f4ff;
+      --text-muted: #cdb8eb;
+      --font-display: "Cinzel", Georgia, serif;
+      --font-body: "Quicksand", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 18%, #2e174d 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #sky-canvas,
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #sky-canvas { z-index: 0; }
+    #fx-canvas { z-index: 60; }
+
+    .view {
+      position: relative;
+      z-index: 10;
+      display: none;
+      min-height: 100dvh;
+      padding: max(20px, env(safe-area-inset-top)) 18px max(28px, env(safe-area-inset-bottom));
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    #login-view {
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      padding: 36px 26px;
+      border-radius: 24px;
+      background: rgba(27, 13, 48, 0.82);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 36px var(--lilac-glow);
+      text-align: center;
+    }
+
+    .eyebrow {
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .login-card h1,
+    .board-header h2,
+    .welcome-title {
+      font-family: var(--font-display);
+      color: var(--lilac-soft);
+      text-shadow: 0 2px 16px rgba(255, 212, 121, 0.25);
+    }
+
+    .login-card h1 {
+      font-size: 1.75rem;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 24px;
+    }
+
+    .input-group {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 14px 46px 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(205, 184, 235, 0.35);
+      background: rgba(15, 7, 29, 0.65);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .input-group input:focus {
+      border-color: var(--lilac);
+      box-shadow: 0 0 0 3px rgba(199, 155, 255, 0.2);
+    }
+
+    .icon-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 6px;
+      display: grid;
+      place-items: center;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #b57bff 0%, #8f56e8 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(143, 86, 232, 0.45);
+      transition: transform 0.2s, filter 0.2s;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .error-msg {
+      min-height: 20px;
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: #ff9eb5;
+    }
+
+    #welcome-view {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(44, 20, 77, 0.9), rgba(14, 6, 26, 0.97));
+    }
+
+    .welcome-content {
+      text-align: center;
+      max-width: 420px;
+    }
+
+    .portrait-frame {
+      width: min(72vw, 310px);
+      aspect-ratio: 2 / 3;
+      margin: 0 auto 22px;
+      border-radius: 180px 180px 28px 28px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 212, 121, 0.55);
+      box-shadow: 0 0 45px rgba(199, 155, 255, 0.45), 0 0 80px rgba(255, 212, 121, 0.2);
+    }
+
+    .portrait-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .welcome-title {
+      font-size: clamp(1.65rem, 5vw, 2.3rem);
+      margin-bottom: 8px;
+    }
+
+    .welcome-subtitle {
+      color: var(--gold);
+      font-size: 0.98rem;
+    }
+
+    #calendar-view {
+      flex-direction: column;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .board-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-top: 8px;
+    }
+
+    .board-header h2 {
+      font-size: clamp(1.4rem, 4vw, 2rem);
+    }
+
+    .ghost-btn {
+      background: rgba(199, 155, 255, 0.12);
+      border: 1px solid var(--card-border);
+      color: var(--lilac-soft);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .ghost-btn:hover {
+      background: rgba(199, 155, 255, 0.24);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding-bottom: 28px;
+    }
+
+    @media (min-width: 680px) {
+      .calendar-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 16px;
+      }
+    }
+
+    .day-card {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      perspective: 900px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+      font-family: inherit;
+    }
+
+    .day-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .day-card.opened .day-card-inner,
+    .day-card.opening .day-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .day-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      border: 1px solid var(--card-border);
+    }
+
+    .day-front {
+      background: linear-gradient(145deg, rgba(56, 30, 94, 0.88), rgba(29, 14, 52, 0.92));
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .day-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(145deg, rgba(114, 68, 178, 0.42), rgba(45, 22, 79, 0.92));
+      border-color: rgba(255, 212, 121, 0.45);
+      box-shadow: inset 0 0 24px rgba(199, 155, 255, 0.2);
+    }
+
+    .day-number {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 5vw, 2.2rem);
+      font-weight: 700;
+      color: var(--lilac-soft);
+    }
+
+    .day-card.locked .day-front {
+      opacity: 0.68;
+    }
+
+    .day-card.available:hover .day-front,
+    .day-card.opened:hover .day-back {
+      transform: translateY(-4px);
+      border-color: var(--gold);
+    }
+
+    .day-card.opened:hover .day-back {
+      transform: rotateY(180deg) translateY(-4px);
+    }
+
+    .day-status {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .day-back .day-number {
+      font-size: 1.3rem;
+      color: var(--gold);
+    }
+
+    .day-back-label {
+      margin-top: 4px;
+      font-size: 0.74rem;
+      color: var(--lilac-soft);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .today-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-warm));
+      color: #241038;
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      box-shadow: 0 2px 10px rgba(255, 212, 121, 0.55);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(10, 4, 20, 0.72);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      padding: 34px 26px 28px;
+      border-radius: 24px;
+      background: linear-gradient(160deg, rgba(49, 24, 84, 0.96), rgba(24, 11, 44, 0.98));
+      border: 1px solid rgba(255, 212, 121, 0.38);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px var(--lilac-glow);
+      text-align: center;
+      animation: modalPop 0.3s ease-out;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.7rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .modal-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(199, 155, 255, 0.18);
+      border: 1px solid rgba(199, 155, 255, 0.35);
+      color: var(--gold);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .modal-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      color: var(--lilac-soft);
+      margin-bottom: 14px;
+    }
+
+    .gift-message {
+      font-size: 1.02rem;
+      line-height: 1.65;
+      color: var(--text-main);
+      white-space: pre-line;
+    }
+
+    .lock-emblem {
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    @keyframes availableGlow {
+      0%, 100% {
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), 0 0 14px rgba(199, 155, 255, 0.28);
+      }
+      50% {
+        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35), 0 0 26px rgba(255, 212, 121, 0.48);
+      }
+    }
+
+    @keyframes welcomeIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes welcomeOut {
+      from { opacity: 1; transform: scale(1); }
+      to { opacity: 0; transform: scale(1.03); }
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.92) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .day-card.available .day-front {
+      animation: availableGlow 2.8s ease-in-out infinite;
+    }
+
+    #welcome-view.active .welcome-content {
+      animation: welcomeIn 0.85s ease-out forwards;
+    }
+
+    #welcome-view.fade-out {
+      animation: welcomeOut 0.9s ease-in-out forwards;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky-canvas" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <section id="login-view" class="view active">
+    <div class="login-card">
+      <p class="eyebrow">Para ti</p>
+      <h1>Calendario de Adviento</h1>
+      <p class="subtitle">Ingresa la contraseña para descubrir tus sorpresas de diciembre</p>
+
+      <form id="login-form" autocomplete="off">
+        <div class="input-group">
+          <input type="password" id="password-input" placeholder="Contraseña" required />
+          <button type="button" id="toggle-password" class="icon-btn" aria-label="Mostrar contraseña">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </div>
+        <button type="submit" id="login-btn" class="primary-btn">Entrar</button>
+        <p id="login-error" class="error-msg" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="welcome-view" class="view" aria-hidden="true">
+    <div class="welcome-content">
+      <div class="portrait-frame">
+        <img
+          src="https://raw.githubusercontent.com/L3DXZM4/CalendarioAdviento/refs/heads/main/imagenes/dac93ee117faee05250f824c8c349151.webp"
+          alt="Rapunzel y Eugene"
+        />
+      </div>
+      <h1 class="welcome-title">Calendario de Adviento</h1>
+      <p class="welcome-subtitle">Una pequeña luz para cada día hasta Navidad</p>
+    </div>
+  </section>
+
+  <main id="calendar-view" class="view">
+    <header class="board-header">
+      <div>
+        <p id="today-label" class="eyebrow"></p>
+        <h2>Calendario de Adviento</h2>
+      </div>
+      <button id="logout-btn" class="ghost-btn" type="button">Salir</button>
+    </header>
+
+    <section id="calendar-grid" class="calendar-grid" aria-label="Ventanas del calendario"></section>
+  </main>
+
+  <div id="gift-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="gift-title">
+    <div class="modal-card">
+      <button class="modal-close" data-close-modal="gift-modal" aria-label="Cerrar">&times;</button>
+      <span id="gift-day-badge" class="modal-badge"></span>
+      <h3 id="gift-title"></h3>
+      <p id="gift-message" class="gift-message"></p>
+    </div>
+  </div>
+
+  <div id="locked-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="locked-text">
+    <div class="modal-card">
+      <button class="modal-close" data-close-modal="locked-modal" aria-label="Cerrar">&times;</button>
+      <div class="lock-emblem">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="11" width="18" height="11" rx="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+      </div>
+      <h3>Aún no es momento</h3>
+      <p id="locked-text" class="gift-message"></p>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      onValue,
+      set
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAGJQggWS4lmCqBab0F0UmTRdG59_ICOxY",
+      authDomain: "calendarioadvientojmmc.firebaseapp.com",
+      databaseURL: "https://calendarioadvientojmmc-default-rtdb.firebaseio.com/",
+      projectId: "calendarioadvientojmmc",
+      storageBucket: "calendarioadvientojmmc.firebasestorage.app",
+      messagingSenderId: "661753929353",
+      appId: "1:661753929353:web:4b89626beddf57d6347058"
+    };
+
+    const USER_EMAIL = "camila@adviento.local";
+    const TARGET_YEAR = 2026;
+    const TARGET_MONTH = 12;
+    const SHUFFLED_DAYS = [
+      14, 3, 21, 8, 25,
+      1, 17, 11, 6, 23,
+      4, 19, 12, 2, 24,
+      9, 15, 20, 7, 13,
+      22, 5, 18, 10, 16
+    ];
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const loginView = document.getElementById("login-view");
+    const welcomeView = document.getElementById("welcome-view");
+    const calendarView = document.getElementById("calendar-view");
+    const loginForm = document.getElementById("login-form");
+    const passwordInput = document.getElementById("password-input");
+    const togglePasswordBtn = document.getElementById("toggle-password");
+    const loginBtn = document.getElementById("login-btn");
+    const loginError = document.getElementById("login-error");
+    const logoutBtn = document.getElementById("logout-btn");
+    const todayLabel = document.getElementById("today-label");
+    const calendarGrid = document.getElementById("calendar-grid");
+    const giftModal = document.getElementById("gift-modal");
+    const lockedModal = document.getElementById("locked-modal");
+    const giftDayBadge = document.getElementById("gift-day-badge");
+    const giftTitle = document.getElementById("gift-title");
+    const giftMessage = document.getElementById("gift-message");
+    const lockedText = document.getElementById("locked-text");
+
+    let giftsData = {};
+    let openedDays = {};
+    let unsubGifts = null;
+    let unsubProgress = null;
+    let justLoggedIn = false;
+    let welcomePlayed = false;
+
+    function getBogotaToday() {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Bogota",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(new Date());
+
+      const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      const year = Number(map.year);
+      const month = Number(map.month);
+      const day = Number(map.day);
+      const utcToday = Date.UTC(year, month - 1, day);
+
+      const formatted = new Intl.DateTimeFormat("es-CO", {
+        timeZone: "America/Bogota",
+        day: "numeric",
+        month: "long"
+      }).format(new Date());
+
+      return { year, month, day, utcToday, formatted };
+    }
+
+    function getDayStatus(dayNum, utcToday) {
+      const targetUTC = Date.UTC(TARGET_YEAR, TARGET_MONTH - 1, dayNum);
+      const diffDays = Math.round((targetUTC - utcToday) / 86400000);
+      return {
+        diffDays,
+        isUnlocked: diffDays <= 0,
+        isToday: diffDays === 0
+      };
+    }
+
+    function showView(target) {
+      loginView.classList.remove("active");
+      calendarView.classList.remove("active");
+      target.classList.add("active");
+    }
+
+    function playWelcomeSequence() {
+      welcomePlayed = true;
+      welcomeView.classList.remove("fade-out");
+      welcomeView.classList.add("active");
+      welcomeView.setAttribute("aria-hidden", "false");
+
+      setTimeout(() => {
+        showView(calendarView);
+        welcomeView.classList.add("fade-out");
+        setTimeout(() => {
+          welcomeView.classList.remove("active", "fade-out");
+          welcomeView.setAttribute("aria-hidden", "true");
+        }, 900);
+      }, 2600);
+    }
+
+    function openModal(modal) {
+      modal.classList.add("open");
+    }
+
+    function closeModal(modal) {
+      modal.classList.remove("open");
+    }
+
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-close-modal");
+        closeModal(document.getElementById(id));
+      });
+    });
+
+    [giftModal, lockedModal].forEach((modal) => {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal(modal);
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeModal(giftModal);
+        closeModal(lockedModal);
+      }
+    });
+
+    function showGiftContent(dayNum) {
+      const gift = giftsData[dayNum] || {};
+      giftDayBadge.textContent = `Día ${dayNum} de diciembre`;
+      giftTitle.textContent = gift.titulo?.trim() || `Sorpresa del día ${dayNum}`;
+      giftMessage.textContent = gift.mensaje?.trim() || "Aún se está preparando este mensaje con mucho cariño.";
+      openModal(giftModal);
+    }
+
+    async function handleCardClick(dayNum, cardEl) {
+      const { utcToday } = getBogotaToday();
+      const { diffDays, isUnlocked } = getDayStatus(dayNum, utcToday);
+
+      if (!isUnlocked) {
+        lockedText.textContent =
+          diffDays === 1
+            ? "Falta 1 día para poder abrir esta ventana."
+            : `Faltan ${diffDays} días para poder abrir esta ventana.`;
+        openModal(lockedModal);
+        return;
+      }
+
+      if (openedDays[dayNum]) {
+        showGiftContent(dayNum);
+        return;
+      }
+
+      cardEl.classList.add("opening");
+      launchCelebration();
+
+      try {
+        await set(ref(db, `progreso/${dayNum}`), true);
+      } catch (err) {
+        console.error("Error guardando progreso:", err);
+      }
+
+      setTimeout(() => {
+        cardEl.classList.remove("opening");
+        cardEl.classList.add("opened");
+        showGiftContent(dayNum);
+      }, 550);
+    }
+
+    function renderBoard() {
+      const { utcToday, formatted } = getBogotaToday();
+      todayLabel.textContent = `Colombia · ${formatted}`;
+      calendarGrid.innerHTML = "";
+
+      for (const dayNum of SHUFFLED_DAYS) {
+        const { isUnlocked, isToday } = getDayStatus(dayNum, utcToday);
+        const isOpened = Boolean(openedDays[dayNum]);
+        const gift = giftsData[dayNum] || {};
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "day-card";
+
+        if (isOpened) {
+          card.classList.add("opened");
+        } else if (isUnlocked) {
+          card.classList.add("available");
+        } else {
+          card.classList.add("locked");
+        }
+
+        if (isToday) {
+          const badge = document.createElement("span");
+          badge.className = "today-badge";
+          badge.textContent = "Hoy";
+          card.appendChild(badge);
+        }
+
+        const inner = document.createElement("div");
+        inner.className = "day-card-inner";
+
+        const front = document.createElement("div");
+        front.className = "day-face day-front";
+        const numFront = document.createElement("span");
+        numFront.className = "day-number";
+        numFront.textContent = dayNum;
+        const statusFront = document.createElement("span");
+        statusFront.className = "day-status";
+        statusFront.textContent = isUnlocked ? "Abrir" : "Bloqueado";
+        front.append(numFront, statusFront);
+
+        const back = document.createElement("div");
+        back.className = "day-face day-back";
+        const numBack = document.createElement("span");
+        numBack.className = "day-number";
+        numBack.textContent = dayNum;
+        const labelBack = document.createElement("span");
+        labelBack.className = "day-back-label";
+        labelBack.textContent = gift.titulo?.trim() || "Abierto";
+        back.append(numBack, labelBack);
+
+        inner.append(front, back);
+        card.appendChild(inner);
+        card.addEventListener("click", () => handleCardClick(dayNum, card));
+        calendarGrid.appendChild(card);
+      }
+    }
+
+    function stopListeners() {
+      if (unsubGifts) { unsubGifts(); unsubGifts = null; }
+      if (unsubProgress) { unsubProgress(); unsubProgress = null; }
+    }
+
+    function startListeners() {
+      stopListeners();
+      unsubGifts = onValue(ref(db, "regalos"), (snap) => {
+        giftsData = snap.val() || {};
+        renderBoard();
+      });
+      unsubProgress = onValue(ref(db, "progreso"), (snap) => {
+        openedDays = snap.val() || {};
+        renderBoard();
+      });
+    }
+
+    togglePasswordBtn.addEventListener("click", () => {
+      passwordInput.type = passwordInput.type === "password" ? "text" : "password";
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+      loginBtn.disabled = true;
+      loginBtn.textContent = "Entrando...";
+      justLoggedIn = true;
+
+      try {
+        await signInWithEmailAndPassword(auth, USER_EMAIL, passwordInput.value);
+        passwordInput.value = "";
+      } catch (err) {
+        justLoggedIn = false;
+        loginError.textContent = "Contraseña incorrecta. Intenta de nuevo.";
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Entrar";
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      stopListeners();
+      welcomePlayed = false;
+      justLoggedIn = false;
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        startListeners();
+        renderBoard();
+        if (justLoggedIn || !welcomePlayed) {
+          justLoggedIn = false;
+          playWelcomeSequence();
+        } else {
+          showView(calendarView);
+        }
+      } else {
+        stopListeners();
+        giftsData = {};
+        openedDays = {};
+        showView(loginView);
+      }
+    });
+
+    setInterval(() => {
+      if (auth.currentUser) renderBoard();
+    }, 30000);
+
+    function initSkyCanvas() {
+      const canvas = document.getElementById("sky-canvas");
+      const ctx = canvas.getContext("2d");
+      let width = 0;
+      let height = 0;
+      let stars = [];
+      let lanterns = [];
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+
+      function spawnLantern(randomY = false) {
+        const size = Math.random() * 14 + 12;
+        return {
+          x: Math.random() * width,
+          y: randomY ? Math.random() * height : height + size * 2,
+          w: size,
+          h: size * 1.38,
+          speedY: Math.random() * 0.35 + 0.18,
+          swayAmp: Math.random() * 0.35 + 0.15,
+          swayPhase: Math.random() * Math.PI * 2,
+          alpha: Math.random() * 0.35 + 0.45,
+          hue: Math.random() > 0.25 ? "gold" : "lilac"
+        };
+      }
+
+      function createParticles() {
+        const starCount = Math.min(90, Math.floor((width * height) / 14000));
+        stars = Array.from({ length: starCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.6 + 0.4,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 0.02 + 0.008
+        }));
+        const lanternCount = width < 640 ? 14 : 24;
+        lanterns = Array.from({ length: lanternCount }, () => spawnLantern(true));
+      }
+
+      function drawLantern(l) {
+        ctx.save();
+        ctx.translate(l.x, l.y);
+        ctx.globalAlpha = l.alpha;
+
+        const glowColor = l.hue === "gold" ? "rgba(255, 200, 95, 0.35)" : "rgba(205, 160, 255, 0.32)";
+        const bodyGrad = ctx.createLinearGradient(0, -l.h / 2, 0, l.h / 2);
+
+        if (l.hue === "gold") {
+          bodyGrad.addColorStop(0, "#ffe8a3");
+          bodyGrad.addColorStop(0.6, "#ffad42");
+          bodyGrad.addColorStop(1, "#c45a28");
+        } else {
+          bodyGrad.addColorStop(0, "#f2e2ff");
+          bodyGrad.addColorStop(0.6, "#c79bff");
+          bodyGrad.addColorStop(1, "#7b49c4");
+        }
+
+        const halo = ctx.createRadialGradient(0, 0, l.w * 0.2, 0, 0, l.w * 2.1);
+        halo.addColorStop(0, glowColor);
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, l.w * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.roundRect(-l.w / 2, -l.h / 2, l.w, l.h, 4);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(255, 248, 220, 0.85)";
+        ctx.beginPath();
+        ctx.arc(0, l.h * 0.28, l.w * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+        for (const s of stars) {
+          s.phase += s.speed;
+          const alpha = 0.25 + ((Math.sin(s.phase) + 1) / 2) * 0.65;
+          ctx.fillStyle = `rgba(244, 232, 255, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        for (let i = 0; i < lanterns.length; i++) {
+          const l = lanterns[i];
+          l.y -= l.speedY;
+          l.swayPhase += 0.012;
+          l.x += Math.sin(l.swayPhase) * l.swayAmp;
+          drawLantern(l);
+          if (l.y < -l.h * 2) lanterns[i] = spawnLantern(false);
+        }
+        requestAnimationFrame(animate);
+      }
+
+      resize();
+      createParticles();
+      window.addEventListener("resize", () => {
+        resize();
+        createParticles();
+      });
+      animate();
+    }
+
+    function launchCelebration() {
+      const canvas = document.getElementById("fx-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ["#c79bff", "#eadcff", "#ffd479", "#f59e42", "#ffffff"];
+      const particles = Array.from({ length: 80 }, () => {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 2.5;
+        return {
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.5,
+          size: Math.random() * 6 + 3,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          rot: Math.random() * Math.PI,
+          vRot: (Math.random() - 0.5) * 0.2
+        };
+      });
+
+      function frame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.14;
+          p.rot += p.vRot;
+          p.alpha -= 0.015;
+          if (p.alpha > 0) {
+            alive = true;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+            ctx.restore();
+          }
+        }
+        if (alive) {
+          requestAnimationFrame(frame);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      frame();
+    }
+
+    initSkyCanvas();
+  </script>
+</body>
+</html>
